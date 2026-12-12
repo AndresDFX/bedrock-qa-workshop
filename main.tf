@@ -42,6 +42,12 @@ resource "aws_iam_role_policy" "bedrock_access" {
   })
 }
 
+# 2b. Grupo de logs declarado: si lo crea la Lambda sola, terraform destroy lo deja vivo
+resource "aws_cloudwatch_log_group" "qa_agent_logs" {
+  name              = "/aws/lambda/QAAgentFunction"
+  retention_in_days = 7
+}
+
 # 3. Función Lambda
 resource "aws_lambda_function" "qa_agent" {
   filename      = data.archive_file.lambda_zip.output_path
@@ -52,6 +58,8 @@ resource "aws_lambda_function" "qa_agent" {
   timeout       = 30 # Vital: Dale tiempo a la IA para responder
   
   source_code_hash = data.archive_file.lambda_zip.output_base64sha256
+
+  depends_on = [aws_cloudwatch_log_group.qa_agent_logs]
 }
 
 # 4. API Gateway (HTTP API)
